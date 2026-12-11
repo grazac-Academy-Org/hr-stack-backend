@@ -3,4 +3,5 @@ node_modules/
 /generated/prisma
 
 # Temporary Google OAuth testing page
-google-test.html
+google-test.htmluploads/
+redis-dump.json
