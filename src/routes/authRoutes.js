@@ -5,41 +5,43 @@ const {
   validateLogin,
   validateRefreshToken,
   validateVerification,
+  validateSignup,
+  validateEmail,
+  validateResetPassword,
 } = require("../middleware/requestValidation");
 
-const { verifyEmail } = require("../features/taskFlows/controllers/verifyEmailController");
-const { login } = require("../controllers/authController");
-const { refreshToken } = require("../controllers/refreshToken");
+const {
+  signup,
+  login,
+  forgotPassword,
+  resetPassword,
+  verifyEmail,
+  googleAuth,
+} = require("../controllers/authController");
 
-const { signup, 
-    login,
-    forgotPassword,
-    resetPassword,
-    verifyEmail,
-    googleAuth
- } = require("../controllers/authController");
+const { refreshToken } = require("../controllers/refreshToken");
 
 const router = express.Router();
 
-const { validateSignup, validateEmail, validateResetPassword, validateVerification } = require("../middleware/requestValidation");
-// Signup route
+// Signup
 router.post("/signup", validateSignup, signup);
 
-//Login route
+// Login
 router.post("/login", validateLogin, login);
 
+// Refresh token
 router.post("/refresh-token", validateRefreshToken, refreshToken);
 
-// Forgot password route
+// Forgot password
 router.post("/forgot-password", validateEmail, forgotPassword);
 
-// Reset password route
+// Reset password
 router.post("/reset-password", validateResetPassword, resetPassword);
 
-// Email verification route
+// Email verification
 router.post("/verify-email", validateVerification, verifyEmail);
 
-// Google OAuth route
+// Google OAuth
 router.post("/google", googleAuth);
 
 module.exports = router;

@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -6,18 +7,29 @@ datasource db {
   provider = "postgresql"
 }
 
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
 model User {
-  id                      String   @id @default(uuid())
-  email                   String   @unique
-  googleId                String?  @unique
+  id                      String       @id @default(uuid())
+  email                   String       @unique
+  googleId                String?      @unique
   password                String?
-  isEmailVerified         Boolean  @default(false)
+  isEmailVerified         Boolean      @default(false)
   verificationToken       String?
   verificationTokenExpiry DateTime?
   resetPasswordToken      String?
   resetPasswordExpiry     DateTime?
-  createdAt               DateTime @default(now())
-  updatedAt               DateTime @updatedAt
+  isActive                Boolean      @default(true)
+  roleId                  String?
+  role                    Role?        @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  invitationsSent         Invitation[] @relation("InvitedBy")
+  createdAt               DateTime     @default(now())
+  updatedAt               DateTime     @updatedAt
   workspaces              Workspace[]
 }
 
@@ -29,4 +41,42 @@ model Workspace {
   owner     User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Role {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  description String?
+  users       User[]
+  permissions Permission[]
+  invitations Invitation[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  roles       Role[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Invitation {
+  id          String           @id @default(uuid())
+  email       String
+  tokenHash   String           @unique
+  roleId      String
+  role        Role             @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  invitedById String
+  invitedBy   User             @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Restrict)
+  status      InvitationStatus @default(PENDING)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([email, status])
+  @@index([expiresAt])
 }
