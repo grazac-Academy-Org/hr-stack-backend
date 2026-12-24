@@ -6,27 +6,327 @@ datasource db {
   provider = "postgresql"
 }
 
+enum WorkspaceRole {
+  ADMIN
+  HR_MANAGER
+  EMPLOYEE
+}
+
+enum WorkMode {
+  REMOTE
+  IN_OFFICE
+  HYBRID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum OnboardingStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum SurveyStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+enum HolidayType {
+  STATUTORY
+  CUSTOM
+}
+
+enum OffboardingStatus {
+  INITIATED
+}
+
 model User {
-  id                      String   @id @default(uuid())
-  email                   String   @unique
-  googleId                String?  @unique
+  id                      String            @id @default(uuid())
+  email                   String            @unique
+  googleId                String?           @unique
   password                String?
-  isEmailVerified         Boolean  @default(false)
+  isEmailVerified         Boolean           @default(false)
   verificationToken       String?
   verificationTokenExpiry DateTime?
   resetPasswordToken      String?
   resetPasswordExpiry     DateTime?
-  createdAt               DateTime @default(now())
-  updatedAt               DateTime @updatedAt
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
   workspaces              Workspace[]
+  memberships             WorkspaceMember[]
+  employees               Employee[]
+  sentInvites             Invite[]          @relation("InviteSender")
+  assignedOnboardingTasks OnboardingTask[]  @relation("OnboardingTaskAssignee")
+  reviewedLeaveRequests   LeaveRequest[]    @relation("LeaveRequestReviewer")
+  refreshTokens           RefreshToken[]
 }
 
 model Workspace {
-  id        String   @id @default(uuid())
-  name      String
-  slug      String   @unique
-  ownerId   String
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                 String                @id @default(uuid())
+  name               String
+  slug               String                @unique
+  annualLeaveDays    Float                 @default(7)
+  ownerId            String
+  owner              User                  @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  members            WorkspaceMember[]
+  roles              Role[]
+  invites            Invite[]
+  employees          Employee[]
+  leaves             LeaveRequest[]
+  checklists         OnboardingChecklist[]
+  documents          Document[]
+  checkIns           CheckIn[]
+  attendanceRecords  AttendanceRecord[]
+  surveys            Survey[]
+  holidays           Holiday[]
+  onboardingTasks    OnboardingTask[]
+  offboardingRecords Offboarding[]
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  workspaceId String
+  name        String
+  permissions Json     @default("[]")
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+}
+
+model WorkspaceMember {
+  id          String        @id @default(uuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole @default(EMPLOYEE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+}
+
+model Invite {
+  id          String        @id @default(uuid())
+  workspaceId String
+  invitedById String
+  email       String
+  role        WorkspaceRole @default(EMPLOYEE)
+  tokenHash   String        @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime      @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invitedBy User      @relation("InviteSender", fields: [invitedById], references: [id])
+
+  @@index([workspaceId, email])
+}
+
+model Employee {
+  id                 String                @id @default(uuid())
+  workspaceId        String
+  userId             String?
+  employeeCode       String
+  fullName           String
+  department         String?
+  jobTitle           String?
+  workMode           WorkMode              @default(HYBRID)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  workspace          Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user               User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+  leaves             LeaveRequest[]
+  checklists         OnboardingChecklist[]
+  documents          Document[]
+  checkIns           CheckIn[]
+  attendanceRecords  AttendanceRecord[]
+  onboardingTasks    OnboardingTask[]
+  offboardingRecords Offboarding[]
+
+  @@unique([workspaceId, employeeCode])
+  @@index([workspaceId, fullName])
+}
+
+model LeaveRequest {
+  id              String      @id @default(uuid())
+  workspaceId     String
+  employeeId      String
+  startDate       DateTime
+  endDate         DateTime
+  days            Float
+  reason          String?
+  status          LeaveStatus @default(PENDING)
+  rejectionReason String?
+  reviewedAt      DateTime?
+  reviewedById    String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  reviewedBy User?     @relation("LeaveRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([employeeId])
+  @@index([workspaceId, startDate, endDate])
+}
+
+model OnboardingChecklist {
+  id          String           @id @default(uuid())
+  workspaceId String
+  employeeId  String
+  title       String
+  status      OnboardingStatus @default(NOT_STARTED)
+  items       Json             @default("[]")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([employeeId])
+}
+
+model Document {
+  id          String   @id @default(uuid())
+  workspaceId String
+  employeeId  String?
+  title       String
+  fileKey     String   @unique
+  mimeType    String
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee  Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+}
+
+model CheckIn {
+  id          String   @id @default(uuid())
+  workspaceId String
+  employeeId  String
+  moodScore   Int
+  wins        String?
+  blockers    String?
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([employeeId])
+}
+
+model AttendanceRecord {
+  id          String    @id @default(uuid())
+  workspaceId String
+  employeeId  String
+  clockInAt   DateTime
+  clockOutAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, employeeId, clockInAt])
+}
+
+model Survey {
+  id          String       @id @default(uuid())
+  workspaceId String
+  title       String
+  questions   Json         @default("[]")
+  responses   Json         @default("[]")
+  status      SurveyStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+}
+
+model Holiday {
+  id          String      @id @default(uuid())
+  workspaceId String
+  name        String
+  date        DateTime    @db.Date
+  type        HolidayType @default(CUSTOM)
+  description String?
+  isRecurring Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, date, name])
+  @@index([workspaceId, date])
+}
+
+model OnboardingTask {
+  id           String           @id @default(uuid())
+  workspaceId  String
+  employeeId   String
+  assignedToId String?
+  title        String
+  description  String?
+  status       OnboardingStatus @default(NOT_STARTED)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  assignedTo User?     @relation("OnboardingTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([employeeId])
+  @@index([assignedToId])
+}
+
+// Stores refresh tokens used to maintain user sessions
+model RefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  // Connect each refresh token to its user
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Offboarding {
+  id          String            @id @default(uuid())
+  workspaceId String
+  employeeId  String
+  status      OffboardingStatus @default(INITIATED)
+  createdAt   DateTime          @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  employee  Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([employeeId])
 }

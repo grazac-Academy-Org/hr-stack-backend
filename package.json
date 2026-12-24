@@ -5,7 +5,10 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "lint": "eslint src tests",
+    "test": "node --test tests/**/*.test.js",
+    "build": "npx prisma generate"
   },
   "repository": {
     "type": "git",
@@ -29,14 +32,10 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "google-auth-library": "^11.3.4",
-    "ioredis": "^6.1.1",
     "jsonwebtoken": "^9.0.3",
-    "multer": "^2.5.0",
     "nodemailer": "^10.6.3",
-    "pg": "^8.23.1",
-    "zod": "^4.6.7"
+    "pg": "^8.23.1"
   },
-  
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
@@ -44,8 +43,7 @@
     "nodemon": "^3.1.14",
     "prisma": "^7.10.1"
   },
-  "allowScripts": {
-    "@prisma/engines@7.10.1": true,
-    "prisma@7.10.1": true
+  "overrides": {
+    "minimatch": "^11.0.8"
   }
 }

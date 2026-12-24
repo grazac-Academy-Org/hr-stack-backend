@@ -23,13 +23,6 @@ const { refreshToken } = require("../controllers/refreshToken");
 
 const router = express.Router();
 
-// Signup
-router.post("/signup", validateSignup, signup);
-
-// Login
-router.post("/login", validateLogin, login);
-
-// Refresh token
 // Signup route
 router.post("/signup", validateSignup, signup);
 
@@ -39,16 +32,16 @@ router.post("/login", validateLogin, login);
 // Refresh token route
 router.post("/refresh-token", validateRefreshToken, refreshToken);
 
-// Forgot password
+// Forgot password route
 router.post("/forgot-password", validateEmail, forgotPassword);
 
-// Reset password
+// Reset password route
 router.post("/reset-password", validateResetPassword, resetPassword);
 
-// Email verification
+// Email verification route
 router.post("/verify-email", validateVerification, verifyEmail);
 
-// Google OAuth
+// Google OAuth route
 router.post("/google", googleAuth);
 
 module.exports = router;

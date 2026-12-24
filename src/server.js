@@ -2,10 +2,8 @@ const env = require("./config/env");
 
 const express = require("express");
 const cors = require("cors");
-
 const prisma = require("./config/prisma");
 const { redis, checkRedisHealth } = require("./config/redis");
-
 const { logger, requestLogger } = require("./utils/logger");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
@@ -18,14 +16,9 @@ const notificationRoutes = require("./routes/notificationRoute");
 const holidayRoutes = require("./routes/holidayRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
 const offboardingRoutes = require("./routes/offboardingRoutes");
+const leaveRoutes = require("./routes/leaveRoutes");
+const attendanceRoutes = require("./routes/attendanceRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
-const cors = require("cors");
-const { redis, checkRedisHealth } = require("./config/redis");
-const { logger, requestLogger } = require("./utils/logger");
-const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
-const holidayRoutes = require("./routes/holidayRoutes");
-const onboardingRoutes = require("./routes/onboardingRoutes");
-const offboardingRoutes = require("./routes/offboardingRoutes");
 const auditLogRoutes = require("./routes/auditLogRoutes");
 
 const app = express();
@@ -39,16 +32,6 @@ app.use(cors({
     "http://127.0.0.1:5500",
   ],
 }));
-
-
-app.use("/api/auth", authRoutes);
-app.use("/api/workspaces", workspaceRoutes);
-app.use("/api/roles", roleRoutes);
-app.use("/api/invitations", invitationRoutes);
-app.use("/api/notifications", notificationRoutes);
-app.use("/api/analytics", analyticsRoutes);
-app.use("/api/audit-logs", auditLogRoutes);
-
 app.get("/", (_req, res) => {
   res.status(200).json({
     message: "HRStack Backend API is running",
@@ -74,6 +57,14 @@ app.get("/health", async (_req, res, next) => {
   }
 });
 
+app.use("/api/auth", authRoutes);
+app.use("/api/workspaces", workspaceRoutes);
+app.use("/api/roles", roleRoutes);
+app.use("/api/invitations", invitationRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/analytics", analyticsRoutes);
+app.use("/api/audit-logs", auditLogRoutes);
+
 // Calendar & Holidays APIs
 app.use("/api/admin/holidays", holidayRoutes);
 
@@ -82,6 +73,12 @@ app.use("/api/onboarding", onboardingRoutes);
 
 // Offboarding routes (week 2 task)
 app.use("/api/offboarding", offboardingRoutes);
+
+// Leave requests, balances, approvals, and calendar
+app.use("/api/leaves", leaveRoutes);
+
+// Attendance clock-in, clock-out, and history
+app.use("/api/attendance", attendanceRoutes);
 
 // 404 & centralized JSON error handling (must remain last)
 app.use(notFoundHandler);

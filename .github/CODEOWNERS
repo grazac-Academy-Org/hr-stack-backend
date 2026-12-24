@@ -1,0 +1,24 @@
+# Replace placeholder usernames/teams with valid GitHub handles or organization teams
+# that have write/admin access to this repository.
+
+# Default owner for the overall application
+* @grazac-Academy-Org/maintainers
+
+# CI/CD workflows and repository automation
+/.github/ @grazac-Academy-Org/devops-maintainers
+
+# Dependency manifests and lockfile
+/package.json @grazac-Academy-Org/maintainers
+/package-lock.json @grazac-Academy-Org/maintainers
+
+# Security-sensitive configuration and database schema/migrations
+/src/config/ @grazac-Academy-Org/security-reviewers
+/prisma/ @grazac-Academy-Org/backend-leads
+/prisma7.config.ts @grazac-Academy-Org/backend-leads
+/.env.example @grazac-Academy-Org/security-reviewers
+
+# Authentication and authorisation modules
+/src/controllers/authController.js @grazac-Academy-Org/security-reviewers
+/src/routes/authRoutes.js @grazac-Academy-Org/security-reviewers
+/src/services/authService.js @grazac-Academy-Org/security-reviewers
+/src/services/googleAuthService.js @grazac-Academy-Org/security-reviewers
